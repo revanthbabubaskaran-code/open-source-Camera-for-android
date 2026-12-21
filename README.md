@@ -25,3 +25,5 @@ Open in Android Studio with Android SDK 35 and a compatible Android Gradle Plugi
 Original Stillframe source is licensed under Apache-2.0. Android platform APIs are used as provided by the Android SDK. No Open Camera GPL code or proprietary scanner SDK is included.
 
 Rotation handling update: Android now recreates the camera activity and session after an orientation change, so the preview stream is opened against the new screen geometry. This change still needs validation on the iQOO 15R. The control layout remains prototype-style and is not yet a full side-rail camera layout.
+
+Version 4.4 adds a landscape side-control rail so camera preview uses nearly all horizontal screen space. Portrait retains stacked controls. Android recreates the camera activity after rotation so Camera2 opens a fresh preview session. This APK compiled and verified but has not yet been tested on the iQOO 15R.

@@ -21,7 +21,7 @@ public class Main extends Activity {
  Lens camera;
  boolean resumed,canRaw,wantRaw,standardOnly;
  TextView oneplus;
- TextView light,rawBtn,trackBtn,poseBtn;
+ TextView light,rawBtn,trackBtn,poseBtn,documentButton;
  Tracker tracker=new Tracker(this);
  Poses poses=new Poses(this);
  void labels(){
@@ -62,8 +62,19 @@ public class Main extends Activity {
   t.setOnClickListener(v->action.run());
   bar.addView(t,new LinearLayout.LayoutParams(0,-1,1));return t;
  }
+ TextView railButton(LinearLayout rail,String text,boolean active,Runnable action){
+  TextView t=new TextView(this);t.setText(text);t.setGravity(Gravity.CENTER);
+  t.setTextSize(12);t.setTypeface(Typeface.DEFAULT_BOLD);t.setTextColor(active?lime:0xffeeeeee);
+  t.setPadding(dp(3),dp(5),dp(3),dp(5));t.setOnClickListener(v->action.run());
+  rail.addView(t,new LinearLayout.LayoutParams(-1,0,1));return t;
+ }
  void screen(){
-  root.removeAllViews();row(46);
+  root.removeAllViews();
+  boolean landscape=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+  root.setOrientation(landscape?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+  root.setBackgroundColor(ink);
+  if(landscape){landscapeScreen();return;}
+  row(46);
   button("STILLFRAME",true,()->toast("Drag to frame • Tap Scan for a suggested crop")).setLetterSpacing(.13f);
   ratioButton=button(ratios[ratio],false,()->{ratio=(ratio+1)%4;ratioButton.setText(ratios[ratio]);guide.reset();});
   light=button("Light off",false,()->{if(camera!=null)camera.light();});
@@ -76,7 +87,7 @@ public class Main extends Activity {
   trackBtn=button("Track off",true,()->tracker.set((tracker.mode+1)%3));
   poseBtn=button("Poses",false,poses::show);labels();
     row(40);oneplus=button("Camera",false,()->{if(camera==null)start();else toast("Stillframe camera is active");});
-  row(40);button("Document scanner",false,()->toggleDocumentMode());
+  row(40);documentButton=button("Document scanner",false,()->toggleDocumentMode());
   stage=new FrameLayout(this);stage.setBackgroundColor(Color.BLACK);
   root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
   live=new TextureView(this);stage.addView(live);
@@ -99,6 +110,43 @@ public class Main extends Activity {
   shutter.setContentDescription("Take photo");bar.addView(shutter,dp(68),dp(68));shutter.setOnClickListener(v->capture());
   button("Reset",false,()->tracker.set(0));
  }
+ void landscapeScreen(){
+  stage=new FrameLayout(this);stage.setBackgroundColor(Color.BLACK);
+  root.addView(stage,new LinearLayout.LayoutParams(0,-1,1));
+  live=new TextureView(this);stage.addView(live,new FrameLayout.LayoutParams(-1,-1));
+  guide=new Guide();stage.addView(guide,new FrameLayout.LayoutParams(-1,-1));
+  live.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
+   public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){start();}
+   public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){if(camera!=null)camera.transform();}
+   public boolean onSurfaceTextureDestroyed(SurfaceTexture s){stop();return true;}
+   public void onSurfaceTextureUpdated(SurfaceTexture s){tracker.update();}
+  });
+  LinearLayout rail=new LinearLayout(this);rail.setOrientation(LinearLayout.VERTICAL);rail.setGravity(Gravity.CENTER);rail.setBackgroundColor(ink);
+  root.addView(rail,new LinearLayout.LayoutParams(dp(82),-1));
+  buttonRail(rail,"FRAME",true,()->{});ratioButton=buttonRail(rail,ratios[ratio],false,()->{ratio=(ratio+1)%4;ratioButton.setText(ratios[ratio]);guide.reset();});
+  light=buttonRail(rail,"Light off",false,()->{if(camera!=null)camera.light();});
+  rawBtn=buttonRail(rail,wantRaw?"RAW+JPG":"JPEG",false,()->{
+   if(camera==null||!camera.ready||camera.shooting)return;
+   if(!canRaw){toast("RAW unavailable on this camera");return;}
+   wantRaw=!wantRaw;stop();start();
+  });
+  trackBtn=buttonRail(rail,"Track off",false,()->{tracker.set((tracker.mode+1)%3);labels();});
+  poseBtn=buttonRail(rail,"Poses",false,poses::show);
+  documentButton=buttonRail(rail,documentMode?"Doc on":"Document",documentMode,()->toggleDocumentMode());
+  buttonRail(rail,"− EV",false,()->ev(-1));
+  buttonRail(rail,"−Scan+",true,()->scan());
+  buttonRail(rail,"+ EV",false,()->ev(1));
+  buttonRail(rail,"Import",false,()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*"),2));
+  TextView shutter=buttonRail(rail,"●",true,()->capture());shutter.setTextSize(28);shutter.setContentDescription("Take photo");
+  buttonRail(rail,"Reset",false,()->tracker.set(0));
+  note=new TextView(this);note.setText("Drag to frame / Scan for a suggestion");note.setGravity(Gravity.CENTER);note.setTextColor(lime);note.setTextSize(11);
+  FrameLayout.LayoutParams status=new FrameLayout.LayoutParams(-1,dp(36),Gravity.BOTTOM);stage.addView(note,status);
+ }
+ TextView buttonRail(LinearLayout rail,String label,boolean active,Runnable action){
+  TextView t=new TextView(this);t.setText(label);t.setGravity(Gravity.CENTER);t.setTextSize(12);
+  t.setTypeface(Typeface.DEFAULT_BOLD);t.setTextColor(active?lime:0xffeeeeee);t.setPadding(dp(2),dp(4),dp(2),dp(4));
+  t.setOnClickListener(v->action.run());rail.addView(t,new LinearLayout.LayoutParams(-1,0,1));return t;
+ }
  protected void onResume(){super.onResume();resumed=true;start();}
  protected void onPause(){resumed=false;stop();super.onPause();}
  protected void onDestroy(){tracker.worker.shutdown();super.onDestroy();}
@@ -113,6 +161,7 @@ public class Main extends Activity {
   documentMode=!documentMode;
   if(documentMode){tracker.set(0);ratio=0;ratioButton.setText(ratios[ratio]);guide.reset();note.setText("Document mode · align page and capture");toast("Document mode on. Tap again to exit.");}
   else note.setText("Drag to frame  /  Scan for a suggestion");
+  if(documentButton!=null){documentButton.setText(documentMode?"Doc on":"Document scanner");documentButton.setTextColor(documentMode?lime:0xffeeeeee);}
  } void ev(int sign){if(camera!=null)camera.exposure(sign);} class Guide extends View{
   RectF box=new RectF();Paint pen=new Paint(1);
   float x,y;
@@ -175,7 +224,7 @@ public class Main extends Activity {
   }catch(Exception e){toast("Could not open this image");}
  }
  void edit(Bitmap photo){
-  stop();original=photo;look=edge=adjust=0;date=false;edits=new int[4];
+  stop();root.setOrientation(LinearLayout.VERTICAL);original=photo;look=edge=adjust=0;date=false;edits=new int[4];
   root.removeAllViews();row(52);
   button("‹  Camera",false,()->leave());button("DARKROOM",true,()->{});button("Save",true,()->save());
   image=new ImageView(this);image.setScaleType(ImageView.ScaleType.FIT_CENTER);

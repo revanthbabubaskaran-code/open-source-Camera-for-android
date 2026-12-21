@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.stillframe" android:versionCode="12" android:versionName="4.3">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.stillframe" android:versionCode="13" android:versionName="4.4">
  <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.CAMERA"/>
  <uses-feature android:name="android.hardware.camera" android:required="false"/>
@@ -8,6 +8,7 @@
   </activity>
  </application>
 </manifest>
+
 
 
 
