@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'studio.stillframe'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'studio.stillframe'
+        minSdk 35
+        targetSdk 35
+        versionCode 10
+        versionName '4.1'
+    }
+}
+
+
+
+
+dependencies { implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0' }
+
+
+
+
+
