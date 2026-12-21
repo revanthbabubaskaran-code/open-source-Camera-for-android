@@ -6,6 +6,7 @@ import android.media.*;
 import android.os.*;
 import android.util.*;
 import android.view.*;
+import android.widget.FrameLayout;
 import android.content.*;
 import android.net.Uri;
 import android.provider.MediaStore;
@@ -94,25 +95,24 @@ class Lens {
   }catch(Exception e){fail();}
  }
  void transform(){
-  int vw=a.live.getWidth(),vh=a.live.getHeight();
+  int vw=a.stage.getWidth(),vh=a.stage.getHeight();
   if(vw<=0||vh<=0||preview==null||cc==null)return;
   int rotation=a.getWindowManager().getDefaultDisplay().getRotation();
   int sensor=cc.get(CameraCharacteristics.SENSOR_ORIENTATION);
   boolean front=cc.get(CameraCharacteristics.LENS_FACING)==CameraCharacteristics.LENS_FACING_FRONT;
   angle=front?(sensor+rotation*90)%360:(sensor-rotation*90+360)%360;
-  float bw=preview.getWidth(),bh=preview.getHeight();
-  Matrix rotationMatrix=new Matrix();
-  rotationMatrix.setRotate(angle);
-  RectF bounds=new RectF(0,0,bw,bh);
-  rotationMatrix.mapRect(bounds);
-  float scale=Math.max(vw/bounds.width(),vh/bounds.height());
-  Matrix transform=new Matrix();
-  transform.setRotate(angle);
-  transform.postScale(scale,scale);
-  RectF scaled=new RectF(0,0,bw,bh);
-  transform.mapRect(scaled);
-  transform.postTranslate((vw-scaled.width())/2f-scaled.left,(vh-scaled.height())/2f-scaled.top);
-  a.live.setTransform(transform);
+  boolean quarterTurn=angle%180!=0;
+  float bufferW=preview.getWidth(),bufferH=preview.getHeight();
+  float rotatedW=quarterTurn?bufferH:bufferW;
+  float rotatedH=quarterTurn?bufferW:bufferH;
+  float scale=Math.max(vw/rotatedW,vh/rotatedH);
+  int viewW=Math.max(1,Math.round((quarterTurn?rotatedH:rotatedW)*scale));
+  int viewH=Math.max(1,Math.round((quarterTurn?rotatedW:rotatedH)*scale));
+  ViewGroup.LayoutParams params=a.live.getLayoutParams();
+  params.width=viewW;params.height=viewH;
+  if(params instanceof FrameLayout.LayoutParams)((FrameLayout.LayoutParams)params).gravity=Gravity.CENTER;
+  a.live.setLayoutParams(params);
+  a.live.setRotation(angle);
  } void settings(CaptureRequest.Builder b){
   for(int mode:cc.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES))
    if(mode==CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)b.set(CaptureRequest.CONTROL_AF_MODE,mode);
@@ -222,9 +222,3 @@ class Lens {
   if(surface!=null)surface.release();
  }
 }
-
-
-
-
-
-

@@ -21,7 +21,7 @@ public class Main extends Activity {
  Lens camera;
  boolean resumed,canRaw,wantRaw,standardOnly;
  TextView oneplus;
- TextView light,rawBtn,trackBtn,poseBtn,documentButton;
+ TextView light,rawBtn,trackBtn,poseBtn;
  Tracker tracker=new Tracker(this);
  Poses poses=new Poses(this);
  void labels(){
@@ -35,7 +35,7 @@ public class Main extends Activity {
  ImageView image;
  Bitmap original;
  int ratio,look,edge,adjust;
- boolean date,busy,documentMode;
+ boolean date,busy;
  int[] edits=new int[4];
  String[] ratios={"3:4","4:5","1:1","9:16"};
  float[] aspects={.75f,.8f,1,.5625f};
@@ -75,7 +75,7 @@ public class Main extends Activity {
   root.setBackgroundColor(ink);
   if(landscape){landscapeScreen();return;}
   row(46);
-  button("STILLFRAME",true,()->toast("Drag to frame • Tap Scan for a suggested crop")).setLetterSpacing(.13f);
+  button("STILLFRAME",true,()->toast("Drag to adjust the frame")).setLetterSpacing(.13f);
   ratioButton=button(ratios[ratio],false,()->{ratio=(ratio+1)%4;ratioButton.setText(ratios[ratio]);guide.reset();});
   light=button("Light off",false,()->{if(camera!=null)camera.light();});
   row(42);
@@ -87,7 +87,6 @@ public class Main extends Activity {
   trackBtn=button("Track off",true,()->tracker.set((tracker.mode+1)%3));
   poseBtn=button("Poses",false,poses::show);labels();
     row(40);oneplus=button("Camera",false,()->{if(camera==null)start();else toast("Stillframe camera is active");});
-  row(40);documentButton=button("Document scanner",false,()->toggleDocumentMode());
   stage=new FrameLayout(this);stage.setBackgroundColor(Color.BLACK);
   root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
   live=new TextureView(this);stage.addView(live);
@@ -98,13 +97,13 @@ public class Main extends Activity {
    public boolean onSurfaceTextureDestroyed(SurfaceTexture s){stop();return true;}
    public void onSurfaceTextureUpdated(SurfaceTexture s){tracker.update();}
   });
-  row(34);note=button("Drag to frame  /  Scan for a suggestion",true,()->{
+  row(34);note=button("Drag to adjust the frame",true,()->{
    if(checkSelfPermission("android.permission.CAMERA")!=0){
     if(shouldShowRequestPermissionRationale("android.permission.CAMERA"))requestPermissions(new String[]{"android.permission.CAMERA"},1);
     else startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
    }else{guide.reset();start();}
   });
-  row(46);button("− EV",false,()->ev(-1));button("Scan",true,()->scan());button("+ EV",false,()->ev(1));
+  row(46);button("− EV",false,()->ev(-1));button("Exposure",true,()->{});button("+ EV",false,()->ev(1));
   row(88);button("Import",false,()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*"),2));
   View shutter=new View(this);GradientDrawable d=new GradientDrawable();d.setShape(1);d.setColor(lime);d.setStroke(dp(4),Color.WHITE);shutter.setBackground(d);
   shutter.setContentDescription("Take photo");bar.addView(shutter,dp(68),dp(68));shutter.setOnClickListener(v->capture());
@@ -132,14 +131,13 @@ public class Main extends Activity {
   });
   trackBtn=buttonRail(rail,"Track off",false,()->{tracker.set((tracker.mode+1)%3);labels();});
   poseBtn=buttonRail(rail,"Poses",false,poses::show);
-  documentButton=buttonRail(rail,documentMode?"Doc on":"Document",documentMode,()->toggleDocumentMode());
   buttonRail(rail,"− EV",false,()->ev(-1));
-  buttonRail(rail,"−Scan+",true,()->scan());
+  buttonRail(rail,"EV",false,()->{});
   buttonRail(rail,"+ EV",false,()->ev(1));
   buttonRail(rail,"Import",false,()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*"),2));
   TextView shutter=buttonRail(rail,"●",true,()->capture());shutter.setTextSize(28);shutter.setContentDescription("Take photo");
   buttonRail(rail,"Reset",false,()->tracker.set(0));
-  note=new TextView(this);note.setText("Drag to frame / Scan for a suggestion");note.setGravity(Gravity.CENTER);note.setTextColor(lime);note.setTextSize(11);
+  note=new TextView(this);note.setText("Drag to adjust the frame");note.setGravity(Gravity.CENTER);note.setTextColor(lime);note.setTextSize(11);
   FrameLayout.LayoutParams status=new FrameLayout.LayoutParams(-1,dp(36),Gravity.BOTTOM);stage.addView(note,status);
  }
  TextView buttonRail(LinearLayout rail,String label,boolean active,Runnable action){
@@ -157,16 +155,11 @@ public class Main extends Activity {
   if(checkSelfPermission("android.permission.CAMERA")!=0){note.setText("Tap to allow camera access or use Import");return;}
   camera=new Lens(this);camera.open();
  }
- void toggleDocumentMode(){
-  documentMode=!documentMode;
-  if(documentMode){tracker.set(0);ratio=0;ratioButton.setText(ratios[ratio]);guide.reset();note.setText("Document mode · align page and capture");toast("Document mode on. Tap again to exit.");}
-  else note.setText("Drag to frame  /  Scan for a suggestion");
-  if(documentButton!=null){documentButton.setText(documentMode?"Doc on":"Document scanner");documentButton.setTextColor(documentMode?lime:0xffeeeeee);}
- } void ev(int sign){if(camera!=null)camera.exposure(sign);} class Guide extends View{
+ void ev(int sign){if(camera!=null)camera.exposure(sign);} class Guide extends View{
   RectF box=new RectF();Paint pen=new Paint(1);
   float x,y;
   Guide(){super(Main.this);}
-  void reset(){place(getWidth()/2f,getHeight()/2f,getWidth());if(note!=null)note.setText("Drag to frame  /  Scan for a suggestion");}
+  void reset(){place(getWidth()/2f,getHeight()/2f,getWidth());if(note!=null)note.setText("Drag to adjust the frame");}
   protected void onSizeChanged(int a,int b,int c,int d){reset();}
   void place(float cx,float cy,float width){
    float a=aspects[ratio],w=Math.min(Math.min(getWidth(),getHeight()*a),Math.max(getWidth()*.28f,width)),h=w/a;
@@ -192,24 +185,6 @@ public class Main extends Activity {
    }
    pen.setColor(lime);pen.setStrokeWidth(dp(2));c.drawRect(box,pen);pen.setStrokeWidth(1);poses.drawPose(c,box,poses.selected);
   }
- }
- Bitmap frame(){
-  Bitmap b=live.getBitmap();
-  if(b==null)return null;
-  return Bitmap.createBitmap(b,-live.getLeft(),-live.getTop(),stage.getWidth(),stage.getHeight());
- }
- void scan(){
-  if(camera==null||!camera.ready)return;
-  tracker.set(0);Bitmap b=frame();if(b==null)return;
-  Bitmap small=Bitmap.createScaledBitmap(b,64,80,true);
-  double sx=0,sy=0,sum=0,light=0;
-  for(int y=1;y<80;y++)for(int x=1;x<64;x++){
-   int l=Color.green(small.getPixel(x,y));light+=l;
-   double w=Math.abs(l-Color.green(small.getPixel(x-1,y)))+Math.abs(l-Color.green(small.getPixel(x,y-1)));
-   w=w*w+1;sx+=x*w;sy+=y*w;sum+=w;
-  }
-  guide.place((float)(sx/sum/64*b.getWidth()),(float)(sy/sum/80*b.getHeight()),b.getWidth()*.78f);
-  note.setText(light/4977<70?"Low light  /  Try + EV":light/4977>195?"Bright scene  /  Try − EV":"Detail centered  /  Tap to reposition");
  }
  void capture(){if(camera!=null)camera.shoot();} protected void onActivityResult(int r,int result,Intent data){
 

@@ -6,11 +6,10 @@ A standalone Android camera and photo editor prototype for Android 15 or newer. 
 
 - Camera2 live preview and JPEG capture with continuous autofocus where supported
 - Orientation-aware preview, aspect-ratio framing, exposure compensation, and flash/torch controls
-- Optional in-app document capture mode using the same camera and crop guide
 - Film-inspired presets including Superia, editing, borders, date, pose overlays, and experimental tracking
 - Original vector launcher icon
 
-Document capture mode is an in-app camera/crop workflow. It does not use OnePlus private components or Google ML Kit.
+The camera opens directly in photo mode. There is no document-scanner mode.
 
 ## Build
 
@@ -24,6 +23,4 @@ Open in Android Studio with Android SDK 35 and a compatible Android Gradle Plugi
 
 Original Stillframe source is licensed under Apache-2.0. Android platform APIs are used as provided by the Android SDK. No Open Camera GPL code or proprietary scanner SDK is included.
 
-Rotation handling update: Android now recreates the camera activity and session after an orientation change, so the preview stream is opened against the new screen geometry. This change still needs validation on the iQOO 15R. The control layout remains prototype-style and is not yet a full side-rail camera layout.
-
-Version 4.4 adds a landscape side-control rail so camera preview uses nearly all horizontal screen space. Portrait retains stacked controls. Android recreates the camera activity after rotation so Camera2 opens a fresh preview session. This APK compiled and verified but has not yet been tested on the iQOO 15R.
+Version 4.6 removes the document-scanner and scan-suggestion controls. It resizes and rotates the Camera2 preview using display rotation and sensor orientation. Portrait retains stacked controls and landscape uses a side-control rail. The updated APK still needs verification on the iQOO 15R.
