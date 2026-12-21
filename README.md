@@ -23,4 +23,4 @@ Open in Android Studio with Android SDK 35 and a compatible Android Gradle Plugi
 
 Original Stillframe source is licensed under Apache-2.0. Android platform APIs are used as provided by the Android SDK. No Open Camera GPL code or proprietary scanner SDK is included.
 
-Version 4.6 removes the document-scanner and scan-suggestion controls. It resizes and rotates the Camera2 preview using display rotation and sensor orientation. Portrait retains stacked controls and landscape uses a side-control rail. The updated APK still needs verification on the iQOO 15R.
+Version 4.7 removes the document-scanner and scan-suggestion controls. It applies a Camera2Basic-style TextureView display transform separately from the sensor-based JPEG orientation. Portrait retains stacked controls and landscape uses a side-control rail. The updated APK still needs verification on the iQOO 15R.

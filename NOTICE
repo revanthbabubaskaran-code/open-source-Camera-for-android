@@ -1,0 +1,6 @@
+Stillframe Android camera preview transform
+
+The Camera2 TextureView display-rotation transform follows the approach in the
+Android Open Source Project Camera2Basic sample, licensed under Apache-2.0.
+Source: https://android.googlesource.com/platform/developers/samples/android/+/master/media/Camera2Basic/
+

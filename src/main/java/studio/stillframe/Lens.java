@@ -95,24 +95,34 @@ class Lens {
   }catch(Exception e){fail();}
  }
  void transform(){
-  int vw=a.stage.getWidth(),vh=a.stage.getHeight();
+  int vw=a.live.getWidth(),vh=a.live.getHeight();
   if(vw<=0||vh<=0||preview==null||cc==null)return;
   int rotation=a.getWindowManager().getDefaultDisplay().getRotation();
   int sensor=cc.get(CameraCharacteristics.SENSOR_ORIENTATION);
   boolean front=cc.get(CameraCharacteristics.LENS_FACING)==CameraCharacteristics.LENS_FACING_FRONT;
   angle=front?(sensor+rotation*90)%360:(sensor-rotation*90+360)%360;
-  boolean quarterTurn=angle%180!=0;
-  float bufferW=preview.getWidth(),bufferH=preview.getHeight();
-  float rotatedW=quarterTurn?bufferH:bufferW;
-  float rotatedH=quarterTurn?bufferW:bufferH;
-  float scale=Math.max(vw/rotatedW,vh/rotatedH);
-  int viewW=Math.max(1,Math.round((quarterTurn?rotatedH:rotatedW)*scale));
-  int viewH=Math.max(1,Math.round((quarterTurn?rotatedW:rotatedH)*scale));
+  // Camera2Basic's display-rotation transform keeps TextureView and the capture
+  // orientation independent. The sensor angle belongs to still capture metadata.
+  Matrix matrix=new Matrix();
+  float cx=vw/2f,cy=vh/2f;
+  if(rotation==Surface.ROTATION_90||rotation==Surface.ROTATION_270){
+   RectF viewRect=new RectF(0,0,vw,vh);
+   RectF bufferRect=new RectF(0,0,preview.getHeight(),preview.getWidth());
+   bufferRect.offset(cx-bufferRect.centerX(),cy-bufferRect.centerY());
+   matrix.setRectToRect(viewRect,bufferRect,Matrix.ScaleToFit.FILL);
+   float scale=Math.max(vh/(float)preview.getHeight(),vw/(float)preview.getWidth());
+   matrix.postScale(scale,scale,cx,cy);
+   matrix.postRotate(90f*(rotation-2),cx,cy);
+  }else if(rotation==Surface.ROTATION_180){
+   matrix.postRotate(180,cx,cy);
+  }
   ViewGroup.LayoutParams params=a.live.getLayoutParams();
-  params.width=viewW;params.height=viewH;
-  if(params instanceof FrameLayout.LayoutParams)((FrameLayout.LayoutParams)params).gravity=Gravity.CENTER;
-  a.live.setLayoutParams(params);
-  a.live.setRotation(angle);
+  if(params.width!=-1||params.height!=-1){params.width=-1;params.height=-1;
+   if(params instanceof FrameLayout.LayoutParams)((FrameLayout.LayoutParams)params).gravity=Gravity.CENTER;
+   a.live.setLayoutParams(params);
+  }
+  a.live.setRotation(0);
+  a.live.setTransform(matrix);
  } void settings(CaptureRequest.Builder b){
   for(int mode:cc.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES))
    if(mode==CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)b.set(CaptureRequest.CONTROL_AF_MODE,mode);
