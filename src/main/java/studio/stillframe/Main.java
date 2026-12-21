@@ -99,7 +99,6 @@ public class Main extends Activity {
   shutter.setContentDescription("Take photo");bar.addView(shutter,dp(68),dp(68));shutter.setOnClickListener(v->capture());
   button("Reset",false,()->tracker.set(0));
  }
- public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(camera!=null&&camera.preview!=null)camera.transform();}
  protected void onResume(){super.onResume();resumed=true;start();}
  protected void onPause(){resumed=false;stop();super.onPause();}
  protected void onDestroy(){tracker.worker.shutdown();super.onDestroy();}
@@ -261,6 +260,7 @@ public class Main extends Activity {
  void leave(){original=null;image=null;preview=null;screen();}
  public void onBackPressed(){if(original!=null)leave();else super.onBackPressed();}
 }
+
 
 
 
