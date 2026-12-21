@@ -9,9 +9,7 @@ import android.view.*;
 import android.widget.*;
 import android.net.Uri;
 import android.provider.MediaStore;
-import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions;
-import com.google.mlkit.vision.documentscanner.GmsDocumentScanning;
-import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult;
+
 import java.io.*;
 
 public class Main extends Activity {
@@ -37,7 +35,7 @@ public class Main extends Activity {
  ImageView image;
  Bitmap original;
  int ratio,look,edge,adjust;
- boolean date,busy;
+ boolean date,busy,documentMode;
  int[] edits=new int[4];
  String[] ratios={"3:4","4:5","1:1","9:16"};
  float[] aspects={.75f,.8f,1,.5625f};
@@ -78,7 +76,7 @@ public class Main extends Activity {
   trackBtn=button("Track off",true,()->tracker.set((tracker.mode+1)%3));
   poseBtn=button("Poses",false,poses::show);labels();
     row(40);oneplus=button("Camera",false,()->{if(camera==null)start();else toast("Stillframe camera is active");});
-  row(40);button("Document scanner",false,()->new AlertDialog.Builder(this).setTitle("Open document scanner?").setMessage("The scanner opens only when you choose to continue.").setNegativeButton("Cancel",null).setPositiveButton("Open scanner",(dialog,which)->scanDocument()).show());
+  row(40);button("Document scanner",false,()->toggleDocumentMode());
   stage=new FrameLayout(this);stage.setBackgroundColor(Color.BLACK);
   root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
   live=new TextureView(this);stage.addView(live);
@@ -112,17 +110,10 @@ public class Main extends Activity {
   if(checkSelfPermission("android.permission.CAMERA")!=0){note.setText("Tap to allow camera access or use Import");return;}
   camera=new Lens(this);camera.open();
  }
- void scanDocument(){
-  try{
-   GmsDocumentScannerOptions options=new GmsDocumentScannerOptions.Builder()
-    .setGalleryImportAllowed(true)
-    .setPageLimit(12)
-    .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG,GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
-    .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL).build();
-   GmsDocumentScanning.getClient(options).getStartScanIntent(this)
-    .addOnSuccessListener(intent->{try{startIntentSenderForResult(intent,3,null,0,0,0);}catch(android.content.IntentSender.SendIntentException e){toast("Could not open scanner");}})
-    .addOnFailureListener(error->toast("Scanner unavailable. Check Google Play services and try again."));
-  }catch(Exception error){toast("Scanner unavailable. Check Google Play services and try again.");}
+ void toggleDocumentMode(){
+  documentMode=!documentMode;
+  if(documentMode){tracker.set(0);ratio=0;ratioButton.setText(ratios[ratio]);guide.reset();note.setText("Document mode · align page and capture");toast("Document mode on. Tap again to exit.");}
+  else note.setText("Drag to frame  /  Scan for a suggestion");
  } void ev(int sign){if(camera!=null)camera.exposure(sign);} class Guide extends View{
   RectF box=new RectF();Paint pen=new Paint(1);
   float x,y;
@@ -173,18 +164,7 @@ public class Main extends Activity {
   note.setText(light/4977<70?"Low light  /  Try + EV":light/4977>195?"Bright scene  /  Try − EV":"Detail centered  /  Tap to reposition");
  }
  void capture(){if(camera!=null)camera.shoot();} protected void onActivityResult(int r,int result,Intent data){
-  if(r==3){
-   if(result!=RESULT_OK||data==null)return;
-   GmsDocumentScanningResult scan=GmsDocumentScanningResult.fromActivityResultIntent(data);
-   if(scan!=null){
-    if(scan.getPages()!=null&&!scan.getPages().isEmpty())try{
-     Uri imageUri=scan.getPages().get(0).getImageUri();
-     edit(ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),imageUri)));
-    }catch(Exception e){toast("Could not open scanned page");}
-    if(scan.getPdf()!=null)toast("PDF saved to "+scan.getPdf().getUri());
-   }
-   return;
-  }
+
   if(result!=RESULT_OK||data==null)return;
   try{
    edit(ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),data.getData()),(decoder,info,source)->{
@@ -281,6 +261,8 @@ public class Main extends Activity {
  void leave(){original=null;image=null;preview=null;screen();}
  public void onBackPressed(){if(original!=null)leave();else super.onBackPressed();}
 }
+
+
 
 
 

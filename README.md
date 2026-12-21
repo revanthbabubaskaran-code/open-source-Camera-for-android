@@ -1,21 +1,25 @@
 # Stillframe for Android
 
-An independent Android camera/editor prototype. Android 15 or newer.
+A standalone Android camera and photo editor prototype for Android 15 or newer. The app source is original and licensed under Apache-2.0. It uses Android platform camera, graphics, media, and sensor APIs without bundling third-party camera SDKs or proprietary scanner services.
 
-## Included
+## Features
 
-- Camera2 preview and JPEG capture, framing ratios, exposure controls, flash, autofocus mode, crop guide, film presets including Superia, editing, poses and subject/face tracking.
-- Optional document scanner. It opens only after tapping **Document scanner** and confirming **Open scanner**. Uses Google ML Kit Document Scanner through Google Play services and can export JPEG/PDF.
-- Custom launcher icon.
+- Camera2 live preview and JPEG capture with continuous autofocus where supported
+- Orientation-aware preview, aspect-ratio framing, exposure compensation, and flash/torch controls
+- Optional in-app document capture mode using the same camera and crop guide
+- Film-inspired presets including Superia, editing, borders, date, pose overlays, and experimental tracking
+- Original vector launcher icon
+
+Document capture mode is an in-app camera/crop workflow. It does not use OnePlus private components or Google ML Kit.
 
 ## Build
 
-Open this folder in Android Studio with Android SDK 35, JDK 17 and Gradle 8.9 or compatible Android Gradle Plugin 8.7.3. Build with `gradle assembleDebug`. The scanner requires Google Play services and may download its UI/model components at first use.
+Open in Android Studio with Android SDK 35 and a compatible Android Gradle Plugin 8.7.3 / Gradle 8.9 installation. Build with `gradle assembleDebug`. The project has no app runtime dependencies outside Android platform APIs.
 
-## APK
+## Release APK
 
-`Stillframe-Android15.apk` is a signed installable Android 15+ build. It was built before the latest camera-preview transform source edit, so rebuild from source to include that edit. Camera behavior and orientation still need testing on target physical devices.
+`Stillframe-Android15.apk` is a signed Android 15+ prototype. The source may include changes newer than the bundled APK. Rebuild it before distributing as a current release. Camera behavior remains subject to device-specific testing.
 
 ## License
 
-Source is published for review and development. Third-party libraries remain under their own licenses, including ML Kit Document Scanner.
+Original Stillframe source is licensed under Apache-2.0. Android platform APIs are used as provided by the Android SDK. No Open Camera GPL code or proprietary scanner SDK is included.
